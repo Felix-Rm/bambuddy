@@ -118,6 +118,7 @@ export default {
     unknownError: 'Nieznany błąd',
     today: 'Dzisiaj',
     tomorrow: 'Jutro',
+    inDays: '(za {{count}} dni)',
     asap: 'Jak najszybciej',
     overdue: 'Po terminie',
     now: 'Teraz',
