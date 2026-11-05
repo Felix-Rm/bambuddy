@@ -175,6 +175,7 @@ class ArchivePreview(BaseModel):
     id: int
     print_name: str | None
     thumbnail_path: str | None
+    plate_id: int | None = None
     status: str
     filament_type: str | None = None
     filament_color: str | None = None

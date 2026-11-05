@@ -1959,6 +1959,20 @@ class TestSoftDeletedArchivesLeaveTheProject:
 
     @pytest.mark.asyncio
     @pytest.mark.integration
+    async def test_project_archive_preview_includes_printed_plate(
+        self, async_client: AsyncClient, project_factory, archive_factory, db_session
+    ):
+        project = await project_factory()
+        archive = await archive_factory(project_id=project.id, plate_id=3)
+
+        response = await async_client.get("/api/v1/projects/")
+        assert response.status_code == 200
+        row = next(p for p in response.json() if p["id"] == project.id)
+        preview = next(a for a in row["archives"] if a["id"] == archive.id)
+        assert preview["plate_id"] == 3
+
+    @pytest.mark.asyncio
+    @pytest.mark.integration
     async def test_project_counts_exclude_the_deleted_archive(
         self, async_client: AsyncClient, project_factory, archive_factory, db_session
     ):

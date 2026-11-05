@@ -524,6 +524,7 @@ async def list_projects(
                 id=a.id,
                 print_name=a.print_name,
                 thumbnail_path=a.thumbnail_path,
+                plate_id=a.plate_id,
                 status=a.status,
                 filament_type=a.filament_type,
                 filament_color=a.filament_color,
