@@ -309,3 +309,79 @@ describe('the /camwall page, signed in', () => {
     expect(screen.getByTestId('camwall-tile-controls').className).not.toContain('opacity-0');
   });
 });
+
+describe('only printing printers', () => {
+  const IDLE: CameraWallStatus = { connected: true, state: 'IDLE' };
+  const PRINTERS = [
+    { id: 1, name: 'Printing-One' },
+    { id: 2, name: 'Idle-Two' },
+  ];
+
+  function renderFiltered(printingOnly: boolean, onChange = vi.fn()) {
+    return render(
+      <CameraWall
+        printers={PRINTERS}
+        maxLive={0}
+        snapshotIntervalSec={8}
+        statusMode="compact"
+        statuses={
+          new Map([
+            [1, PRINTING],
+            [2, IDLE],
+          ])
+        }
+        onChangeMaxLive={() => {}}
+        onChangeSnapshotIntervalSec={() => {}}
+        onChangeStatusMode={() => {}}
+        printingOnly={printingOnly}
+        onChangePrintingOnly={onChange}
+      />,
+    );
+  }
+
+  it('hides idle printers when the filter is on', () => {
+    renderFiltered(true);
+    expect(screen.getByText('Printing-One')).toBeInTheDocument();
+    expect(screen.queryByText('Idle-Two')).not.toBeInTheDocument();
+  });
+
+  it('keeps every printer when the filter is off', () => {
+    renderFiltered(false);
+    expect(screen.getByText('Printing-One')).toBeInTheDocument();
+    expect(screen.getByText('Idle-Two')).toBeInTheDocument();
+  });
+
+  it('is offered in the wall settings and reports the choice', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    renderFiltered(false, onChange);
+
+    await user.click(screen.getByRole('button', { name: 'Cam wall settings' }));
+    const checkbox = screen.getByRole('checkbox', { name: /Only printing printers/i });
+    expect(checkbox).not.toBeChecked();
+    await user.click(checkbox);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('still offers settings when the filter empties the wall', async () => {
+    const user = userEvent.setup();
+    render(
+      <CameraWall
+        printers={[{ id: 2, name: 'Idle-Two' }]}
+        maxLive={0}
+        snapshotIntervalSec={8}
+        statusMode="compact"
+        statuses={new Map([[2, IDLE]])}
+        onChangeMaxLive={() => {}}
+        onChangeSnapshotIntervalSec={() => {}}
+        onChangeStatusMode={() => {}}
+        printingOnly
+        onChangePrintingOnly={() => {}}
+      />,
+    );
+
+    expect(screen.getByText('No printers are printing')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cam wall settings' }));
+    expect(screen.getByRole('checkbox', { name: /Only printing printers/i })).toBeChecked();
+  });
+});
