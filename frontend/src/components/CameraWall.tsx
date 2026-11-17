@@ -11,6 +11,7 @@ import { api, type PrinterStatus } from '../api/client';
 import type { TimeFormat } from '../utils/date';
 import { printerHasExternalCamera } from './CameraSourceSwitcher';
 import { computeCamWallLayout } from '../utils/camWallLayout';
+import { ACTIVE_PRINT_STATES } from '../utils/printer';
 
 // The wall only ever reads these fields off a printer, so it asks for no more
 // than that. Printer[] satisfies this structurally, and so does the smaller
@@ -76,6 +77,10 @@ interface CameraWallProps {
   // offered only on a wall that has the controls.
   controlsMode?: CamWallControlsMode;
   onChangeControlsMode?: (next: CamWallControlsMode) => void;
+  // When true, tiles whose printer is not preparing / slicing / running /
+  // paused are dropped so a farm wall only shows active jobs.
+  printingOnly?: boolean;
+  onChangePrintingOnly?: (next: boolean) => void;
   timeFormat?: TimeFormat;
 }
 
@@ -106,6 +111,8 @@ export function CameraWall({
   showControls = false,
   controlsMode = 'hover',
   onChangeControlsMode,
+  printingOnly = false,
+  onChangePrintingOnly,
   timeFormat = 'system',
 }: CameraWallProps) {
   const { t } = useTranslation();
@@ -113,10 +120,9 @@ export function CameraWall({
   const gridHostRef = useRef<HTMLDivElement | null>(null);
   const [gridBounds, setGridBounds] = useState({ width: 0, height: 0 });
 
-  // Reuses the same ['printerStatus', id] cache that each PrinterCard
-  // populates, so flipping between Cards and Cam Wall is instant. Skipped
-  // entirely when the caller already has the statuses — the kiosk page polls
-  // one feed for the whole wall, and its token cannot reach this endpoint.
+  // Statuses are fetched for every printer the caller handed us, including
+  // ones the printing-only filter will later hide — otherwise flipping the
+  // filter on would have nothing to judge a printer by.
   const ownQueries = statuses ? [] : printers;
   const statusQueries = useQueries({
     queries: ownQueries.map((p) => ({
@@ -134,6 +140,19 @@ export function CameraWall({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [printers, statusQueries, statuses]);
   const statusByPrinter = statuses ?? fetchedStatuses;
+
+  // Drop idle / offline tiles when the wall is set to only show active jobs.
+  // A printer whose status has not arrived yet stays visible so a first paint
+  // does not flash an empty wall and then fill in.
+  const displayedPrinters = useMemo(() => {
+    if (!printingOnly) return printers;
+    return printers.filter((p) => {
+      const state = statusByPrinter.get(p.id)?.state;
+      if (state == null || state === '') return true;
+      return ACTIVE_PRINT_STATES.includes(state);
+    });
+  }, [printers, printingOnly, statusByPrinter]);
+
   const [visibleIds, setVisibleIds] = useState<Set<number>>(() => new Set());
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef<HTMLDivElement | null>(null);
@@ -178,18 +197,18 @@ export function CameraWall({
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [printers.length]);
+  }, [displayedPrinters.length]);
 
   const layout = useMemo(
     () =>
       computeCamWallLayout(
-        printers.length,
+        displayedPrinters.length,
         gridBounds.width,
         gridBounds.height,
         TILE_ASPECT,
         TILE_GAP_PX,
       ),
-    [printers.length, gridBounds.width, gridBounds.height],
+    [displayedPrinters.length, gridBounds.width, gridBounds.height],
   );
 
   // IntersectionObserver: a tile is "visible" when ≥40% of it is on-screen.
@@ -216,7 +235,7 @@ export function CameraWall({
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-  }, [printers, layout.cols, layout.tileWidth, layout.tileHeight]);
+  }, [displayedPrinters, layout.cols, layout.tileWidth, layout.tileHeight]);
 
   // Live slot allocation: visible tiles get live up to `maxLive`, in printer
   // list order so the assignment is stable. Visible-but-over-cap fall back to
@@ -226,7 +245,7 @@ export function CameraWall({
   const modeByPrinter = useMemo(() => {
     const map = new Map<number, CameraTileMode>();
     let liveBudget = Math.max(0, maxLive);
-    for (const p of printers) {
+    for (const p of displayedPrinters) {
       const connected = statusByPrinter.get(p.id)?.connected ?? false;
       if (!visibleIds.has(p.id) || !connected) {
         map.set(p.id, 'paused');
@@ -240,8 +259,10 @@ export function CameraWall({
       }
     }
     return map;
-  }, [printers, visibleIds, maxLive, statusByPrinter]);
+  }, [displayedPrinters, visibleIds, maxLive, statusByPrinter]);
 
+  // An empty source list has nothing to configure. A filter that emptied the
+  // wall still needs the settings popover so the user can turn it off.
   if (printers.length === 0) {
     return (
       <div className="rounded-lg border border-bambu-dark-tertiary bg-bambu-dark p-6 text-center text-bambu-gray">
@@ -250,6 +271,148 @@ export function CameraWall({
     );
   }
 
+  const settingsPopover = settingsEnabled ? (
+    <div className="relative" ref={settingsRef}>
+      <button
+        type="button"
+        onClick={() => setShowSettings((v) => !v)}
+        className="flex h-7 items-center gap-1 rounded-md border border-bambu-dark-tertiary bg-bambu-dark px-2 text-white hover:bg-bambu-dark-tertiary"
+        title={t('printers.camWall.settings.title')}
+      >
+        <SettingsIcon className="h-3.5 w-3.5" />
+        <span>{t('printers.camWall.settings.title')}</span>
+      </button>
+      {showSettings && (
+        <div className="absolute right-0 top-9 z-30 w-72 space-y-3 rounded-lg border border-bambu-dark-tertiary bg-bambu-dark-secondary p-3 shadow-xl">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-white">
+              {t('printers.camWall.settings.maxLive')}
+            </span>
+            <input
+              type="number"
+              min={MIN_MAX_LIVE}
+              max={MAX_MAX_LIVE}
+              value={maxLive}
+              onChange={(e) => {
+                const n = Math.min(
+                  MAX_MAX_LIVE,
+                  Math.max(MIN_MAX_LIVE, Number(e.target.value) || MIN_MAX_LIVE),
+                );
+                onChangeMaxLive(n);
+              }}
+              className="w-full rounded-md border border-bambu-dark-tertiary bg-bambu-dark px-2 py-1 text-sm text-white"
+            />
+            <span className="block text-[11px] text-bambu-gray">
+              {t('printers.camWall.settings.maxLiveHint')}
+            </span>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-white">
+              {t('printers.camWall.settings.snapshotInterval')}
+            </span>
+            <input
+              type="number"
+              min={MIN_SNAPSHOT_SEC}
+              max={MAX_SNAPSHOT_SEC}
+              value={snapshotIntervalSec}
+              onChange={(e) => {
+                const n = Math.min(
+                  MAX_SNAPSHOT_SEC,
+                  Math.max(MIN_SNAPSHOT_SEC, Number(e.target.value) || MIN_SNAPSHOT_SEC),
+                );
+                onChangeSnapshotIntervalSec(n);
+              }}
+              className="w-full rounded-md border border-bambu-dark-tertiary bg-bambu-dark px-2 py-1 text-sm text-white"
+            />
+            <span className="block text-[11px] text-bambu-gray">
+              {t('printers.camWall.settings.snapshotIntervalHint')}
+            </span>
+          </label>
+          <div className="space-y-1">
+            <span className="block text-xs font-medium text-white">
+              {t('printers.camWall.settings.statusOverlay')}
+            </span>
+            <div
+              role="radiogroup"
+              aria-label={t('printers.camWall.settings.statusOverlay')}
+              className="flex overflow-hidden rounded-md border border-bambu-dark-tertiary"
+            >
+              {STATUS_MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={statusMode === m}
+                  onClick={() => onChangeStatusMode(m)}
+                  className={`flex-1 px-2 py-1 text-xs ${
+                    statusMode === m
+                      ? 'bg-bambu-green text-black font-semibold'
+                      : 'bg-bambu-dark text-white hover:bg-bambu-dark-tertiary'
+                  }`}
+                >
+                  {t(`printers.camWall.statusMode.${m}`)}
+                </button>
+              ))}
+            </div>
+            <span className="block text-[11px] text-bambu-gray">
+              {t('printers.camWall.settings.statusOverlayHint')}
+            </span>
+          </div>
+          {showControls && onChangeControlsMode && (
+            <div className="space-y-1">
+              <span className="block text-xs font-medium text-white">
+                {t('printers.camWall.settings.controls')}
+              </span>
+              <div
+                role="radiogroup"
+                aria-label={t('printers.camWall.settings.controls')}
+                className="flex overflow-hidden rounded-md border border-bambu-dark-tertiary"
+              >
+                {CONTROLS_MODES.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={controlsMode === m}
+                    onClick={() => onChangeControlsMode(m)}
+                    className={`flex-1 px-2 py-1 text-xs ${
+                      controlsMode === m
+                        ? 'bg-bambu-green text-black font-semibold'
+                        : 'bg-bambu-dark text-white hover:bg-bambu-dark-tertiary'
+                    }`}
+                  >
+                    {t(`printers.camWall.controlsMode.${m}`)}
+                  </button>
+                ))}
+              </div>
+              <span className="block text-[11px] text-bambu-gray">
+                {t('printers.camWall.settings.controlsHint')}
+              </span>
+            </div>
+          )}
+          {onChangePrintingOnly && (
+            <label className="flex cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-3.5 w-3.5 rounded border-bambu-dark-tertiary bg-bambu-dark text-bambu-green focus:ring-bambu-green"
+                checked={printingOnly}
+                onChange={(e) => onChangePrintingOnly(e.target.checked)}
+              />
+              <span className="space-y-0.5">
+                <span className="block text-xs font-medium text-white">
+                  {t('printers.camWall.settings.printingOnly')}
+                </span>
+                <span className="block text-[11px] text-bambu-gray">
+                  {t('printers.camWall.settings.printingOnlyHint')}
+                </span>
+              </span>
+            </label>
+          )}
+        </div>
+      )}
+    </div>
+  ) : null;
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex flex-shrink-0 items-center justify-between text-xs text-bambu-gray">
@@ -257,136 +420,19 @@ export function CameraWall({
           {t('printers.camWall.summary', {
             live: Array.from(modeByPrinter.values()).filter((m) => m === 'live').length,
             snap: Array.from(modeByPrinter.values()).filter((m) => m === 'snapshot').length,
-            total: printers.length,
+            total: displayedPrinters.length,
           })}
         </span>
         {/* Not merely hidden — a kiosk wall must not carry a focusable control
             it cannot act on. CSS-hiding would leave it tabbable. */}
-        {settingsEnabled && (
-        <div className="relative" ref={settingsRef}>
-          <button
-            type="button"
-            onClick={() => setShowSettings((v) => !v)}
-            className="flex h-7 items-center gap-1 rounded-md border border-bambu-dark-tertiary bg-bambu-dark px-2 text-white hover:bg-bambu-dark-tertiary"
-            title={t('printers.camWall.settings.title')}
-          >
-            <SettingsIcon className="h-3.5 w-3.5" />
-            <span>{t('printers.camWall.settings.title')}</span>
-          </button>
-          {showSettings && (
-            <div className="absolute right-0 top-9 z-30 w-72 space-y-3 rounded-lg border border-bambu-dark-tertiary bg-bambu-dark-secondary p-3 shadow-xl">
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-white">
-                  {t('printers.camWall.settings.maxLive')}
-                </span>
-                <input
-                  type="number"
-                  min={MIN_MAX_LIVE}
-                  max={MAX_MAX_LIVE}
-                  value={maxLive}
-                  onChange={(e) => {
-                    const n = Math.min(
-                      MAX_MAX_LIVE,
-                      Math.max(MIN_MAX_LIVE, Number(e.target.value) || MIN_MAX_LIVE),
-                    );
-                    onChangeMaxLive(n);
-                  }}
-                  className="w-full rounded-md border border-bambu-dark-tertiary bg-bambu-dark px-2 py-1 text-sm text-white"
-                />
-                <span className="block text-[11px] text-bambu-gray">
-                  {t('printers.camWall.settings.maxLiveHint')}
-                </span>
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-white">
-                  {t('printers.camWall.settings.snapshotInterval')}
-                </span>
-                <input
-                  type="number"
-                  min={MIN_SNAPSHOT_SEC}
-                  max={MAX_SNAPSHOT_SEC}
-                  value={snapshotIntervalSec}
-                  onChange={(e) => {
-                    const n = Math.min(
-                      MAX_SNAPSHOT_SEC,
-                      Math.max(MIN_SNAPSHOT_SEC, Number(e.target.value) || MIN_SNAPSHOT_SEC),
-                    );
-                    onChangeSnapshotIntervalSec(n);
-                  }}
-                  className="w-full rounded-md border border-bambu-dark-tertiary bg-bambu-dark px-2 py-1 text-sm text-white"
-                />
-                <span className="block text-[11px] text-bambu-gray">
-                  {t('printers.camWall.settings.snapshotIntervalHint')}
-                </span>
-              </label>
-              <div className="space-y-1">
-                <span className="block text-xs font-medium text-white">
-                  {t('printers.camWall.settings.statusOverlay')}
-                </span>
-                <div
-                  role="radiogroup"
-                  aria-label={t('printers.camWall.settings.statusOverlay')}
-                  className="flex overflow-hidden rounded-md border border-bambu-dark-tertiary"
-                >
-                  {STATUS_MODES.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      role="radio"
-                      aria-checked={statusMode === m}
-                      onClick={() => onChangeStatusMode(m)}
-                      className={`flex-1 px-2 py-1 text-xs ${
-                        statusMode === m
-                          ? 'bg-bambu-green text-black font-semibold'
-                          : 'bg-bambu-dark text-white hover:bg-bambu-dark-tertiary'
-                      }`}
-                    >
-                      {t(`printers.camWall.statusMode.${m}`)}
-                    </button>
-                  ))}
-                </div>
-                <span className="block text-[11px] text-bambu-gray">
-                  {t('printers.camWall.settings.statusOverlayHint')}
-                </span>
-              </div>
-              {showControls && onChangeControlsMode && (
-                <div className="space-y-1">
-                  <span className="block text-xs font-medium text-white">
-                    {t('printers.camWall.settings.controls')}
-                  </span>
-                  <div
-                    role="radiogroup"
-                    aria-label={t('printers.camWall.settings.controls')}
-                    className="flex overflow-hidden rounded-md border border-bambu-dark-tertiary"
-                  >
-                    {CONTROLS_MODES.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={controlsMode === m}
-                        onClick={() => onChangeControlsMode(m)}
-                        className={`flex-1 px-2 py-1 text-xs ${
-                          controlsMode === m
-                            ? 'bg-bambu-green text-black font-semibold'
-                            : 'bg-bambu-dark text-white hover:bg-bambu-dark-tertiary'
-                        }`}
-                      >
-                        {t(`printers.camWall.controlsMode.${m}`)}
-                      </button>
-                    ))}
-                  </div>
-                  <span className="block text-[11px] text-bambu-gray">
-                    {t('printers.camWall.settings.controlsHint')}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        )}
+        {settingsPopover}
       </div>
 
+      {displayedPrinters.length === 0 ? (
+        <div className="rounded-lg border border-bambu-dark-tertiary bg-bambu-dark p-6 text-center text-bambu-gray">
+          {t('printers.camWall.noPrintingPrinters')}
+        </div>
+      ) : (
       <div
         ref={gridHostRef}
         className="min-h-0 w-full flex-1"
@@ -408,7 +454,7 @@ export function CameraWall({
             alignContent: 'center',
           }}
         >
-          {printers.map((p) => {
+          {displayedPrinters.map((p) => {
             const mode = modeByPrinter.get(p.id) ?? 'paused';
             const status = statusByPrinter.get(p.id);
             return (
@@ -474,6 +520,7 @@ export function CameraWall({
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }

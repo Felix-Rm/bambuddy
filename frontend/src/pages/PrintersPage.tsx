@@ -204,7 +204,13 @@ import { FileManagerModal } from '../components/FileManagerModal';
 import { useEmbeddedCameras } from '../contexts/EmbeddedCameraContext';
 import { CameraWall } from '../components/CameraWall';
 import { DEFAULT_CAM_WALL_TILE_SIZE } from '../components/camWallTileSize';
-import { savedCamWallControlsMode, saveCamWallControlsMode, type CamWallControlsMode } from '../components/camWallControls';
+import {
+  savedCamWallControlsMode,
+  saveCamWallControlsMode,
+  savedCamWallPrintingOnly,
+  saveCamWallPrintingOnly,
+  type CamWallControlsMode,
+} from '../components/camWallControls';
 import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
 import { MQTTDebugModal } from '../components/MQTTDebugModal';
 import { HMSErrorModal, filterKnownHMSErrors, isSevereHMSError } from '../components/HMSErrorModal';
@@ -10367,6 +10373,7 @@ export function PrintersPage() {
     return saved >= 1 && saved <= 4 ? saved : DEFAULT_CAM_WALL_TILE_SIZE;
   });
   const [camWallControlsMode, setCamWallControlsMode] = useState<CamWallControlsMode>(savedCamWallControlsMode);
+  const [camWallPrintingOnly, setCamWallPrintingOnly] = useState(savedCamWallPrintingOnly);
   const [camWallStatusMode, setCamWallStatusMode] = useState<'off' | 'compact' | 'full'>(() => {
     const saved = localStorage.getItem('camWallStatusMode');
     return saved === 'off' || saved === 'compact' || saved === 'full' ? saved : 'full';
@@ -11465,6 +11472,11 @@ export function PrintersPage() {
           onChangeControlsMode={(next) => {
             setCamWallControlsMode(next);
             saveCamWallControlsMode(next);
+          }}
+          printingOnly={camWallPrintingOnly}
+          onChangePrintingOnly={(next) => {
+            setCamWallPrintingOnly(next);
+            saveCamWallPrintingOnly(next);
           }}
           timeFormat={settings?.time_format || 'system'}
           onChangeMaxLive={(next) => {

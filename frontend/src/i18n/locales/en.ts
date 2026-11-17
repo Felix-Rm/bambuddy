@@ -408,6 +408,7 @@ export default {
         extraLarge: 'Extra large tiles',
       },
       noPrinters: 'No printers to show',
+      noPrintingPrinters: 'No printers are printing',
       noSignal: 'No signal',
       live: 'Live',
       snap: 'Snap',
@@ -435,6 +436,9 @@ export default {
         statusOverlayHint: 'Compact: state badge only. Full: + progress, layer, time left, finish time, temperatures.',
         controls: 'Tile controls',
         controlsHint: 'Pause, stop and the chamber light on each tile: on hover, or always. Touch screens always show them.',
+        printingOnly: 'Only printing printers',
+        printingOnlyHint:
+          'Hide idle and offline printers. Keep tiles that are preparing, slicing, printing or paused.',
       },
     },
     // Controls

@@ -26,7 +26,12 @@ import { useTranslation } from 'react-i18next';
 import { CameraWall, type CameraWallStatus } from '../components/CameraWall';
 import { CAM_WALL_TILE_SIZES, DEFAULT_CAM_WALL_TILE_SIZE } from '../components/camWallTileSize';
 import { type CameraTileStatusMode } from '../components/CameraTile';
-import { savedCamWallControlsMode, saveCamWallControlsMode } from '../components/camWallControls';
+import {
+  savedCamWallControlsMode,
+  saveCamWallControlsMode,
+  savedCamWallPrintingOnly,
+  saveCamWallPrintingOnly,
+} from '../components/camWallControls';
 import { openPrinterCameraWindow } from '../components/CameraSourceSwitcher';
 import { api, setStreamToken } from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
@@ -101,6 +106,12 @@ export function CamWallPage() {
   );
   const [tileSize] = useState(() => tileSizeFrom(searchParams));
   const [controlsMode, setControlsMode] = useState(savedCamWallControlsMode);
+  const [printingOnly, setPrintingOnly] = useState(() => {
+    const fromUrl = searchParams.get('printingOnly');
+    if (fromUrl === '1' || fromUrl === 'true') return true;
+    if (fromUrl === '0' || fromUrl === 'false') return false;
+    return savedCamWallPrintingOnly();
+  });
   const [statusMode, setStatusMode] = useState<CameraTileStatusMode>(() => {
     const requested = searchParams.get('status') ?? localStorage.getItem('camWallStatusMode');
     // 'full' names the file on the bed. Fine on a signed-in screen, wrong on one
@@ -208,6 +219,11 @@ export function CamWallPage() {
         onChangeControlsMode={(next) => {
           setControlsMode(next);
           saveCamWallControlsMode(next);
+        }}
+        printingOnly={printingOnly}
+        onChangePrintingOnly={(next) => {
+          setPrintingOnly(next);
+          saveCamWallPrintingOnly(next);
         }}
         timeFormat={uiSettings?.time_format || 'system'}
         // A home-screen web app has no second window: the camera opens in
