@@ -1470,6 +1470,7 @@ export interface ArchivePreview {
   id: number;
   print_name: string | null;
   thumbnail_path: string | null;
+  plate_id: number | null;
   status: string;
   filament_type: string | null;
   filament_color: string | null;

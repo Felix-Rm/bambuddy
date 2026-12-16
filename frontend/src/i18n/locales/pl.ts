@@ -118,6 +118,7 @@ export default {
     unknownError: 'Nieznany błąd',
     today: 'Dzisiaj',
     tomorrow: 'Jutro',
+    inDays: '(za {{count}} dni)',
     asap: 'Jak najszybciej',
     overdue: 'Po terminie',
     now: 'Teraz',
@@ -3594,6 +3595,9 @@ export default {
       customHoursLabel: 'Własny czas trwania sesji w godzinach',
       hoursSuffix: 'godz.',
       warning: 'Dłuższe sesje osłabiają ochronę przez automatyczne wylogowanie. Zalecane tylko w zaufanych wdrożeniach z jednym użytkownikiem.',
+      rememberMeDefault: 'Domyślnie zaznacz opcję Zapamiętaj mnie',
+      rememberMeDefaultDescription:
+        'Domyślnie zaznacza opcję Zapamiętaj mnie na stronie logowania i przy automatycznym logowaniu SSO. Tokeny nadal wygasają po upływie czasu sesji określonego powyżej; ta opcja jedynie zachowuje je po ponownym uruchomieniu przeglądarki.',
     },
 
     // OIDC provider settings
