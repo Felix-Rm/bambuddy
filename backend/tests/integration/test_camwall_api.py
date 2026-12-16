@@ -146,7 +146,9 @@ class TestCamWallFeedPayload:
             "hms_errors",
             # The preheat stage and its soak, no job name (#3839).
             "queue_preheat",
+            "has_external_camera",
         }
+        assert entry["has_external_camera"] is False
 
     async def test_disconnected_printer_reports_connected_false(self, async_client: AsyncClient, printer_row):
         """No MQTT client is running in tests, so the printer has no state at

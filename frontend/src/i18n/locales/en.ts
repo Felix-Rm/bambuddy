@@ -118,6 +118,7 @@ export default {
     unknownError: 'Unknown error',
     today: 'Today',
     tomorrow: 'Tomorrow',
+    inDays: '(in {{count}} days)',
     asap: 'ASAP',
     overdue: 'Overdue',
     now: 'Now',
@@ -408,6 +409,7 @@ export default {
         extraLarge: 'Extra large tiles',
       },
       noPrinters: 'No printers to show',
+      noPrintingPrinters: 'No printers are printing',
       noSignal: 'No signal',
       live: 'Live',
       snap: 'Snap',
@@ -435,6 +437,9 @@ export default {
         statusOverlayHint: 'Compact: state badge only. Full: + progress, layer, time left, finish time, temperatures.',
         controls: 'Tile controls',
         controlsHint: 'Pause, stop and the chamber light on each tile: on hover, or always. Touch screens always show them.',
+        printingOnly: 'Only printing printers',
+        printingOnlyHint:
+          'Hide idle and offline printers. Keep tiles that are preparing, slicing, printing or paused.',
       },
     },
     // Controls
@@ -3594,6 +3599,9 @@ export default {
       customHoursLabel: 'Custom session lifetime in hours',
       hoursSuffix: 'hours',
       warning: 'Longer sessions reduce automatic logout protection. Recommended only for trusted single-user deployments.',
+      rememberMeDefault: 'Remember Me by default',
+      rememberMeDefaultDescription:
+        'Pre-check Remember Me on the login page (and for SSO autologin). Tokens still expire after the session lifetime above; this only keeps them across browser restarts.',
     },
 
     // OIDC provider settings
@@ -4142,6 +4150,11 @@ export default {
     poppedIn: 'This camera is now shown in Bambuddy. You can close this window.',
     live: 'Live',
     snapshot: 'Snapshot',
+    builtIn: 'Built-in',
+    external: 'External',
+    selectCamera: 'Select camera',
+    selectBuiltIn: 'Show built-in camera',
+    selectExternal: 'Show external camera',
     restartStream: 'Restart stream',
     refreshSnapshot: 'Refresh snapshot',
     fullscreen: 'Fullscreen',

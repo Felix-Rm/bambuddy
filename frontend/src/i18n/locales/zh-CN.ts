@@ -118,6 +118,7 @@ export default {
     unknownError: '未知错误',
     today: '今天',
     tomorrow: '明天',
+    inDays: '({{count}} 天后)',
     asap: '尽快',
     overdue: '已逾期',
     now: '现在',
@@ -3557,6 +3558,9 @@ export default {
       customHoursLabel: '自定义会话有效期（小时）',
       hoursSuffix: '小时',
       warning: '更长的会话会减弱自动注销保护。仅建议在受信任的单用户部署中使用。',
+      rememberMeDefault: '默认勾选“记住我”',
+      rememberMeDefaultDescription:
+        '在登录页预勾选“记住我”（含 SSO 自动登录）。令牌仍会在上方会话时长后过期；这只让令牌在浏览器重启后保留。',
     },
 
     // OIDC provider settings
@@ -4097,6 +4101,11 @@ export default {
     poppedIn: '此摄像头现已在 Bambuddy 中显示。你可以关闭此窗口。',
     live: '实时',
     snapshot: '快照',
+    builtIn: '内置',
+    external: '外部',
+    selectCamera: '选择摄像头',
+    selectBuiltIn: '显示内置摄像头',
+    selectExternal: '显示外部摄像头',
     restartStream: '重启流',
     refreshSnapshot: '刷新快照',
     fullscreen: '全屏',

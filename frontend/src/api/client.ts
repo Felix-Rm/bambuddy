@@ -72,6 +72,10 @@ export function getAuthToken(): string | null {
 // by what the URL points at, not by convenience:
 //
 //   streamToken — live camera only. Minting one costs camera:view.
+//                 Persisted in sessionStorage so a camera popup (which copies
+//                 sessionStorage from its opener) can attach the <img> on
+//                 first paint instead of waiting for another
+//                 POST /camera/stream-token round trip.
 //   mediaToken  — thumbnails, previews, timelapses, covers, icons. Minted by
 //                 any signed-in user and carries their identity, so those
 //                 routes can apply the same ownership rules as everywhere else.
@@ -80,15 +84,52 @@ export function getAuthToken(): string | null {
 // a library thumbnail without also being granted the live feed of the room the
 // printer sits in — and, because a stream token names nobody, those routes had
 // no identity to scope by and served any row to any holder.
+const STREAM_TOKEN_STORAGE_KEY = 'bambuddy_camera_stream_token';
+const STREAM_TOKEN_AT_KEY = 'bambuddy_camera_stream_token_at';
 let streamToken: string | null = null;
+let streamTokenSetAt = 0;
 let mediaToken: string | null = null;
+
+function persistStreamToken(token: string | null, setAt: number) {
+  try {
+    if (token) {
+      sessionStorage.setItem(STREAM_TOKEN_STORAGE_KEY, token);
+      sessionStorage.setItem(STREAM_TOKEN_AT_KEY, String(setAt));
+    } else {
+      sessionStorage.removeItem(STREAM_TOKEN_STORAGE_KEY);
+      sessionStorage.removeItem(STREAM_TOKEN_AT_KEY);
+    }
+  } catch {
+    // Private mode / disabled storage.
+  }
+}
+
+function hydrateStreamToken() {
+  if (streamToken) return;
+  try {
+    const stored = sessionStorage.getItem(STREAM_TOKEN_STORAGE_KEY);
+    if (!stored) return;
+    streamToken = stored;
+    streamTokenSetAt = Number(sessionStorage.getItem(STREAM_TOKEN_AT_KEY) || Date.now());
+  } catch {
+    // ignore
+  }
+}
 
 export function setStreamToken(token: string | null) {
   streamToken = token;
+  streamTokenSetAt = token ? Date.now() : 0;
+  persistStreamToken(token, streamTokenSetAt);
 }
 
 export function getStreamToken(): string | null {
+  hydrateStreamToken();
   return streamToken;
+}
+
+export function getStreamTokenSetAt(): number {
+  hydrateStreamToken();
+  return streamTokenSetAt;
 }
 
 export function setMediaToken(token: string | null) {
@@ -101,9 +142,10 @@ export function getMediaToken(): string | null {
 
 /** Append the camera stream token to a URL if available (live camera only). */
 export function withStreamToken(url: string): string {
-  if (!streamToken) return url;
+  const token = getStreamToken();
+  if (!token) return url;
   const sep = url.includes('?') ? '&' : '?';
-  return `${url}${sep}token=${encodeURIComponent(streamToken)}`;
+  return `${url}${sep}token=${encodeURIComponent(token)}`;
 }
 
 /** Append the media token to a URL if available (for <img>/<video> src). */
@@ -403,6 +445,7 @@ export interface CamWallPrinter {
   hms_errors: HMSError[];
   // A queue job heating the printer (#3839): stage and soak only.
   queue_preheat?: Pick<QueuePreheat, 'stage' | 'soak_seconds' | 'soak_ends_at'> | null;
+  has_external_camera?: boolean;
 }
 
 // Streaming-overlay feed (#2613). The subset of print state the /overlay page
@@ -1783,6 +1826,8 @@ export interface AppSettings {
   low_stock_threshold: number;
   // Session policy (#1706) — admin-set ceiling, hours, [1, 720]
   session_max_hours: number;
+  // Pre-check Remember Me on the login page (and SSO autologin stash)
+  remember_me_default: boolean;
   // User email notifications toggle
   user_notifications_enabled: boolean;
   // Admin-only: fill {submitted_by_email} in print notifications
@@ -5599,6 +5644,9 @@ export interface AdvancedAuthStatus {
   // #1589: when set, LoginPage redirects to this provider's authorize URL
   // on mount unless ?fallback=local is in the URL or the redirect times out.
   autologin_provider_id: number | null;
+  // Pre-check Remember Me on the login page. Default false; also used by
+  // SSO autologin (no checkbox shown) when stashing persistence across redirect.
+  remember_me_default: boolean;
 }
 
 export interface LDAPStatus {
@@ -6717,6 +6765,12 @@ export const api = {
   getArchiveThumbnail: (id: number) => withMediaToken(`${API_BASE}/archives/${id}/thumbnail?v=${Date.now()}`),
   getArchivePlateThumbnail: (id: number, plateIndex: number) =>
     withMediaToken(`${API_BASE}/archives/${id}/plate-thumbnail/${plateIndex}`),
+  // Prefer the printed plate's preview when plate_id is set (projects,
+  // calendar, archive list). Card view on ArchivesPage does the same inline.
+  getArchiveDisplayThumbnail: (archive: { id: number; plate_id?: number | null }) =>
+    archive.plate_id != null && archive.plate_id > 1
+      ? withMediaToken(`${API_BASE}/archives/${archive.id}/plate-thumbnail/${archive.plate_id}`)
+      : withMediaToken(`${API_BASE}/archives/${archive.id}/thumbnail?v=${Date.now()}`),
   getArchiveDownload: (id: number) => `${API_BASE}/archives/${id}/download`,
   downloadArchive: async (id: number, filename?: string): Promise<void> => {
     const headers: Record<string, string> = {};

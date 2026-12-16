@@ -117,6 +117,7 @@ export default {
     unknownError: 'Bilinmeyen hata',
     today: 'Bugün',
     tomorrow: 'Yarın',
+    inDays: '({{count}} gün içinde)',
     asap: 'En kısa sürede',
     overdue: 'Gecikmiş',
     now: 'Şimdi',
@@ -3574,6 +3575,9 @@ export default {
       customHoursLabel: 'Özel oturum süresi (saat)',
       hoursSuffix: 'saat',
       warning: 'Daha uzun oturumlar otomatik oturum kapatma korumasını azaltır. Yalnızca güvenilir tek kullanıcılı dağıtımlar için önerilir.',
+      rememberMeDefault: 'Beni Hatırla varsayılan olarak açık',
+      rememberMeDefaultDescription:
+        'Giriş sayfasında Beni Hatırla’yı önceden işaretle (ve SSO otomatik girişte). Belirteçler yukarıdaki oturum süresinden sonra yine de sona erer; bu yalnızca tarayıcı yeniden başlatmalarında saklar.',
     },
 
     // OIDC sağlayıcı ayarları
@@ -4113,6 +4117,11 @@ export default {
     poppedIn: 'Bu kamera artık Bambuddy içinde gösteriliyor. Bu pencereyi kapatabilirsiniz.',
     live: 'Canlı',
     snapshot: 'Anlık Görüntü',
+    builtIn: 'Dahili',
+    external: 'Harici',
+    selectCamera: 'Kamera seç',
+    selectBuiltIn: 'Dahili kamerayı göster',
+    selectExternal: 'Harici kamerayı göster',
     restartStream: 'Akışı yeniden başlat',
     refreshSnapshot: 'Anlık görüntüyü yenile',
     fullscreen: 'Tam ekran',

@@ -117,6 +117,7 @@ export default {
     unknownError: '未知錯誤',
     today: '今天',
     tomorrow: '明天',
+    inDays: '({{count}} 天後)',
     asap: '儘快',
     overdue: '已逾期',
     now: '現在',
@@ -3557,6 +3558,9 @@ export default {
       customHoursLabel: '自訂工作階段有效期（小時）',
       hoursSuffix: '小時',
       warning: '較長的工作階段會削弱自動登出保護。僅建議在受信任的單一使用者部署中使用。',
+      rememberMeDefault: '預設勾選「記住我」',
+      rememberMeDefaultDescription:
+        '在登入頁預先勾選「記住我」（含 SSO 自動登入）。權杖仍會在上方工作階段時效後過期；這只讓權杖在瀏覽器重新啟動後保留。',
     },
 
     // OIDC provider settings
@@ -4097,6 +4101,11 @@ export default {
     poppedIn: '此攝影機現已在 Bambuddy 中顯示。你可以關閉此視窗。',
     live: '即時',
     snapshot: '快照',
+    builtIn: '內建',
+    external: '外部',
+    selectCamera: '選擇攝影機',
+    selectBuiltIn: '顯示內建攝影機',
+    selectExternal: '顯示外部攝影機',
     restartStream: '重新啟動流',
     refreshSnapshot: '重新整理快照',
     fullscreen: '全螢幕',

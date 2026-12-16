@@ -117,6 +117,7 @@ export default {
     unknownError: 'Errore sconosciuto',
     today: 'Oggi',
     tomorrow: 'Domani',
+    inDays: '(tra {{count}} giorni)',
     asap: 'ASAP',
     overdue: 'Scaduto',
     now: 'Ora',
@@ -3512,6 +3513,9 @@ export default {
       customHoursLabel: 'Durata personalizzata della sessione in ore',
       hoursSuffix: 'ore',
       warning: 'Le sessioni più lunghe riducono la protezione di disconnessione automatica. Consigliato solo per installazioni mono-utente attendibili.',
+      rememberMeDefault: 'Ricordami attivo per impostazione predefinita',
+      rememberMeDefaultDescription:
+        'Preseleziona Ricordami nella pagina di accesso (e per l’autologin SSO). I token scadono comunque dopo la durata della sessione sopra; questo li conserva solo tra i riavvii del browser.',
     },
 
     // OIDC provider settings
@@ -4097,6 +4101,11 @@ export default {
     poppedIn: 'Questa camera è ora mostrata in Bambuddy. Puoi chiudere questa finestra.',
     live: 'Live',
     snapshot: 'Istantanea',
+    builtIn: 'Integrata',
+    external: 'Esterna',
+    selectCamera: 'Seleziona fotocamera',
+    selectBuiltIn: 'Mostra fotocamera integrata',
+    selectExternal: 'Mostra fotocamera esterna',
     restartStream: 'Riavvia stream',
     refreshSnapshot: 'Aggiorna snapshot',
     fullscreen: 'Schermo intero',

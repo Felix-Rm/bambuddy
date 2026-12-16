@@ -117,6 +117,7 @@ export default {
     unknownError: '不明なエラー',
     today: '今日',
     tomorrow: '明日',
+    inDays: '({{count}}日後)',
     asap: '即時',
     overdue: '期限超過',
     now: '今すぐ',
@@ -3570,6 +3571,9 @@ export default {
       customHoursLabel: 'カスタムセッション有効期間（時間）',
       hoursSuffix: '時間',
       warning: '長いセッションは自動ログアウト保護を弱めます。信頼できる単一ユーザー環境でのみ推奨されます。',
+      rememberMeDefault: '「ログイン状態を保持する」をデフォルトでオン',
+      rememberMeDefaultDescription:
+        'ログインページで「ログイン状態を保持する」を事前にチェックします（SSO 自動ログインも含む）。トークンは上記のセッション時間後に期限切れになります。ブラウザ再起動後も保持するだけです。',
     },
 
     // OIDC provider settings
@@ -4110,6 +4114,11 @@ export default {
     poppedIn: 'このカメラは Bambuddy に表示されています。このウィンドウは閉じてかまいません。',
     live: 'ライブ',
     snapshot: 'スナップショット',
+    builtIn: '内蔵',
+    external: '外部',
+    selectCamera: 'カメラを選択',
+    selectBuiltIn: '内蔵カメラを表示',
+    selectExternal: '外部カメラを表示',
     restartStream: 'ストリームを再開',
     refreshSnapshot: 'スナップショットを更新',
     fullscreen: 'フルスクリーン',

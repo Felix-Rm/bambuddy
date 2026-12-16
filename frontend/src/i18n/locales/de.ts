@@ -118,6 +118,7 @@ export default {
     unknownError: 'Unbekannter Fehler',
     today: 'Heute',
     tomorrow: 'Morgen',
+    inDays: '(in {{count}} Tagen)',
     asap: 'Sofort',
     overdue: 'Überfällig',
     now: 'Jetzt',
@@ -3571,6 +3572,9 @@ export default {
       customHoursLabel: 'Individuelle Sitzungsdauer in Stunden',
       hoursSuffix: 'Stunden',
       warning: 'Längere Sitzungen reduzieren den automatischen Abmeldeschutz. Nur für vertrauenswürdige Einzelnutzer-Installationen empfohlen.',
+      rememberMeDefault: '„Angemeldet bleiben“ standardmäßig aktiv',
+      rememberMeDefaultDescription:
+        'Vorauswahl von „Angemeldet bleiben“ auf der Anmeldeseite (und bei SSO-Autologin). Token laufen weiterhin nach der Sitzungsdauer oben ab; dies behält sie nur über Browserneustarts hinweg.',
     },
 
     // OIDC provider settings
@@ -4110,6 +4114,11 @@ export default {
     poppedIn: 'Diese Kamera wird jetzt in Bambuddy angezeigt. Sie können dieses Fenster schließen.',
     live: 'Live',
     snapshot: 'Schnappschuss',
+    builtIn: 'Eingebaut',
+    external: 'Extern',
+    selectCamera: 'Kamera wählen',
+    selectBuiltIn: 'Eingebaute Kamera anzeigen',
+    selectExternal: 'Externe Kamera anzeigen',
     restartStream: 'Stream neu starten',
     refreshSnapshot: 'Schnappschuss aktualisieren',
     fullscreen: 'Vollbild',
