@@ -405,6 +405,7 @@ export default {
         extraLarge: '特大タイル',
       },
       noPrinters: '表示するプリンターがありません',
+      noPrintingPrinters: '印刷中のプリンターはありません',
       noSignal: '信号なし',
       live: 'ライブ',
       snap: 'スナップ',
@@ -424,6 +425,8 @@ export default {
       },
       settings: {
         title: 'カメラウォール設定',
+        printingOnly: '印刷中のプリンターのみ',
+        printingOnlyHint: '待機中とオフラインのプリンターを非表示にします。準備、スライス、印刷、一時停止中は表示します。',
         maxLive: '最大ライブ配信数',
         maxLiveHint: '同時にライブ配信するタイル数。残りはスナップショットとして更新されます。',
         snapshotInterval: 'スナップショット間隔（秒）',

@@ -406,6 +406,7 @@ export default {
         extraLarge: 'Riquadri extra grandi',
       },
       noPrinters: 'Nessuna stampante da mostrare',
+      noPrintingPrinters: 'Nessuna stampante sta stampando',
       noSignal: 'Nessun segnale',
       live: 'Live',
       snap: 'Foto',
@@ -425,6 +426,8 @@ export default {
       },
       settings: {
         title: 'Impostazioni muro telecamere',
+        printingOnly: 'Solo stampanti in stampa',
+        printingOnlyHint: 'Nascondi le stampanti inattive e offline. Mostra quelle in preparazione, slicing, stampa o pausa.',
         maxLive: 'Max stream live',
         maxLiveHint: 'Quante tessere trasmettono in live contemporaneamente. Le altre si aggiornano come foto.',
         snapshotInterval: 'Intervallo foto (secondi)',

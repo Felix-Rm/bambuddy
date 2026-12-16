@@ -406,6 +406,7 @@ export default {
         extraLarge: 'Extra große Kacheln',
       },
       noPrinters: 'Keine Drucker anzuzeigen',
+      noPrintingPrinters: 'Kein Drucker druckt',
       noSignal: 'Kein Signal',
       live: 'Live',
       snap: 'Foto',
@@ -425,6 +426,8 @@ export default {
       },
       settings: {
         title: 'Kamera-Wand-Einstellungen',
+        printingOnly: 'Nur druckende Drucker',
+        printingOnlyHint: 'Inaktive und offline Drucker ausblenden. Vorbereitung, Slicing, Druck und Pause anzeigen.',
         maxLive: 'Max. Live-Streams',
         maxLiveHint: 'Wie viele Kacheln gleichzeitig live streamen. Andere aktualisieren als Schnappschüsse.',
         snapshotInterval: 'Schnappschuss-Intervall (Sekunden)',

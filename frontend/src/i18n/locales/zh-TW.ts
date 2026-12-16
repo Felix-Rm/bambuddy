@@ -406,6 +406,7 @@ export default {
         extraLarge: '超大圖塊',
       },
       noPrinters: '沒有可顯示的印表機',
+      noPrintingPrinters: '沒有印表機正在列印',
       noSignal: '無訊號',
       live: '直播',
       snap: '快照',
@@ -425,6 +426,8 @@ export default {
       },
       settings: {
         title: '攝影機牆設定',
+        printingOnly: '僅顯示列印中的印表機',
+        printingOnlyHint: '隱藏閒置和離線的印表機。顯示準備中、切片中、列印中或已暫停的印表機。',
         maxLive: '最大直播數',
         maxLiveHint: '同時直播的畫面數量。其他畫面以快照重新整理。',
         snapshotInterval: '快照重新整理間隔（秒）',

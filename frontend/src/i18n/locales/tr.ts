@@ -406,6 +406,7 @@ export default {
         extraLarge: 'Çok büyük kutucuklar',
       },
       noPrinters: 'Gösterilecek yazıcı yok',
+      noPrintingPrinters: 'Yazdıran yazıcı yok',
       noSignal: 'Sinyal yok',
       live: 'Canlı',
       snap: 'Foto',
@@ -425,6 +426,8 @@ export default {
       },
       settings: {
         title: 'Kamera duvarı ayarları',
+        printingOnly: 'Yalnızca yazdıran yazıcılar',
+        printingOnlyHint: 'Boştaki ve çevrimdışı yazıcıları gizle. Hazırlanan, dilimleyen, yazdıran veya duraklatılanları göster.',
         maxLive: 'Maks. canlı yayın',
         maxLiveHint: 'Aynı anda kaç döşemenin canlı yayın yaptığı. Diğerleri foto olarak yenilenir.',
         snapshotInterval: 'Foto aralığı (saniye)',

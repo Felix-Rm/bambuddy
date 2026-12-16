@@ -406,6 +406,7 @@ export default {
         extraLarge: 'Blocos extra grandes',
       },
       noPrinters: 'Nenhuma impressora para exibir',
+      noPrintingPrinters: 'Nenhuma impressora está imprimindo',
       noSignal: 'Sem sinal',
       live: 'Ao vivo',
       snap: 'Foto',
@@ -425,6 +426,8 @@ export default {
       },
       settings: {
         title: 'Configurações do mural de câmeras',
+        printingOnly: 'Somente impressoras imprimindo',
+        printingOnlyHint: 'Oculte impressoras inativas e offline. Mostre as que estão preparando, fatiando, imprimindo ou pausadas.',
         maxLive: 'Máx. transmissões ao vivo',
         maxLiveHint: 'Quantos blocos transmitem ao vivo simultaneamente. Os demais atualizam como fotos.',
         snapshotInterval: 'Intervalo de foto (segundos)',

@@ -392,6 +392,7 @@ export default {
         extraLarge: '아주 큰 타일',
       },
       noPrinters: '표시할 프린터가 없습니다',
+      noPrintingPrinters: '인쇄 중인 프린터가 없습니다',
       noSignal: '신호 없음',
       live: '라이브',
       snap: '스냅',
@@ -411,6 +412,8 @@ export default {
       },
       settings: {
         title: '카메라 월 설정',
+        printingOnly: '인쇄 중인 프린터만',
+        printingOnlyHint: '유휴 및 오프라인 프린터를 숨깁니다. 준비, 슬라이싱, 인쇄 또는 일시 정지 중인 프린터는 표시합니다.',
         maxLive: '최대 라이브 스트림',
         maxLiveHint: '동시에 라이브 스트리밍할 타일 수. 나머지는 스냅샷으로 갱신됩니다.',
         snapshotInterval: '스냅샷 간격(초)',

@@ -408,6 +408,7 @@ export default {
         extraLarge: 'Bardzo duże kafelki',
       },
       noPrinters: 'Brak drukarek do wyświetlenia',
+      noPrintingPrinters: 'Żadna drukarka nie drukuje',
       noSignal: 'Brak sygnału',
       live: 'Na żywo',
       snap: 'Zdjęcie',
@@ -427,6 +428,8 @@ export default {
       },
       settings: {
         title: 'Ustawienia ściany kamer',
+        printingOnly: 'Tylko drukujące drukarki',
+        printingOnlyHint: 'Ukryj drukarki bezczynne i offline. Pokaż drukarki przygotowujące, tnące model, drukujące lub wstrzymane.',
         maxLive: 'Maks. strumieni na żywo',
         maxLiveHint: 'Ile kafelków jednocześnie przesyła obraz na żywo. Pozostałe odświeżają się jako zdjęcia.',
         snapshotInterval: 'Interwał zdjęć (sekundy)',

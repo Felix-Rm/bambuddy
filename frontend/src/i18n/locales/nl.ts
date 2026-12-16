@@ -406,6 +406,7 @@ export default {
         extraLarge: 'Extra grote tegels',
       },
       noPrinters: 'Geen printers om weer te geven',
+      noPrintingPrinters: 'Geen printers zijn aan het printen',
       noSignal: 'Geen signaal',
       live: 'Live',
       snap: 'Momentopname',
@@ -425,6 +426,8 @@ export default {
       },
       settings: {
         title: 'Instellingen camerawand',
+        printingOnly: 'Alleen printende printers',
+        printingOnlyHint: 'Verberg inactieve en offline printers. Toon printers die voorbereiden, slicen, printen of gepauzeerd zijn.',
         maxLive: 'Max. live streams',
         maxLiveHint: 'Hoeveel tegels tegelijk live streamen. De overige worden vernieuwd als momentopnamen.',
         snapshotInterval: 'Interval momentopnamen (seconden)',
