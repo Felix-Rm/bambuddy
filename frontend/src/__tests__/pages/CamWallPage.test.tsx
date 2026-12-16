@@ -154,10 +154,12 @@ describe('CamWallPage — signed out, no token', () => {
   });
 });
 
-describe('CamWallPage — tile size (#2735)', () => {
+describe('CamWallPage — best-fit layout', () => {
   beforeEach(() => {
     vi.spyOn(api, 'getCamWallPrinters').mockResolvedValue(FEED);
     vi.spyOn(global, 'fetch').mockResolvedValue(new Response(null, { status: 401 }));
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(450);
     localStorage.clear();
   });
 
@@ -165,25 +167,30 @@ describe('CamWallPage — tile size (#2735)', () => {
     vi.restoreAllMocks();
   });
 
-  const grid = async () => {
-    await waitFor(() => expect(screen.getByText('X1C-Lab')).toBeInTheDocument());
-    return screen.getByTestId('camwall-grid').className;
-  };
+  it.each(['xl', 'S', 'huge'])(
+    'uses the available space for best-fit even with the legacy ?size=%s parameter',
+    async (size) => {
+      renderAt(`?token=${KIOSK_TOKEN}&size=${size}`);
+      await waitFor(() => expect(screen.getByText('X1C-Lab')).toBeInTheDocument());
 
-  it('takes ?size=xl for a single full-width column', async () => {
-    renderAt(`?token=${KIOSK_TOKEN}&size=xl`);
-    const classes = await grid();
-    expect(classes).toContain('grid-cols-1');
-    expect(classes).not.toContain('sm:grid-cols-2');
-  });
+      const host = screen.getByTestId('camwall-grid');
+      const grid = host.firstElementChild as HTMLElement;
+      expect(grid.style.gridTemplateColumns).toBe('repeat(1, 800px)');
+      expect(grid.style.gridTemplateRows).toBe('repeat(1, 450px)');
+      expect(grid.querySelector('[data-printer-id="7"]')).toHaveStyle({ width: '800px', height: '450px' });
+    },
+  );
 
-  it('takes ?size=s for the most tiles per row', async () => {
-    renderAt(`?token=${KIOSK_TOKEN}&size=S`);
-    expect(await grid()).toContain('xl:grid-cols-5');
-  });
+  it('packs four printers in a 2×2 grid', async () => {
+    vi.mocked(api.getCamWallPrinters).mockResolvedValue(
+      Array.from({ length: 4 }, (_, i) => ({ ...FEED[0], id: i + 1, name: `Printer ${i + 1}` })),
+    );
+    renderAt(`?token=${KIOSK_TOKEN}`);
+    await waitFor(() => expect(screen.getByText('Printer 1')).toBeInTheDocument());
 
-  it('falls back to the medium grid for a size it does not know', async () => {
-    renderAt(`?token=${KIOSK_TOKEN}&size=huge`);
-    expect(await grid()).toContain('xl:grid-cols-4');
+    const grid = screen.getByTestId('camwall-grid').firstElementChild as HTMLElement;
+    expect(grid.style.gridTemplateColumns).toMatch(/^repeat\(2, /);
+    expect(grid.style.gridTemplateRows).toMatch(/^repeat\(2, /);
+    expect(grid.querySelectorAll('[data-printer-id]')).toHaveLength(4);
   });
 });

@@ -407,6 +407,7 @@ export default {
         extraLarge: '超大图块',
       },
       noPrinters: '没有可显示的打印机',
+      noPrintingPrinters: '没有打印机正在打印',
       noSignal: '无信号',
       live: '直播',
       snap: '快照',
@@ -426,6 +427,8 @@ export default {
       },
       settings: {
         title: '摄像头墙设置',
+        printingOnly: '仅显示打印中的打印机',
+        printingOnlyHint: '隐藏空闲和离线的打印机。显示准备中、切片中、打印中或已暂停的打印机。',
         maxLive: '最大直播数',
         maxLiveHint: '同时直播的画面数量。其他画面以快照刷新。',
         snapshotInterval: '快照刷新间隔（秒）',

@@ -407,6 +407,7 @@ export default {
         extraLarge: 'Mosaicos extragrandes',
       },
       noPrinters: 'No hay impresoras que mostrar',
+      noPrintingPrinters: 'Ninguna impresora está imprimiendo',
       noSignal: 'Sin señal',
       live: 'En vivo',
       snap: 'Foto',
@@ -426,6 +427,8 @@ export default {
       },
       settings: {
         title: 'Ajustes del muro de cámaras',
+        printingOnly: 'Solo impresoras imprimiendo',
+        printingOnlyHint: 'Ocultar impresoras inactivas y desconectadas. Mostrar las que preparan, laminan, imprimen o están en pausa.',
         maxLive: 'Máx. transmisiones en vivo',
         maxLiveHint: 'Cuántos mosaicos transmiten en vivo a la vez. Los demás se actualizan como fotos.',
         snapshotInterval: 'Intervalo de fotos (segundos)',

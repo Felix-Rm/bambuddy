@@ -407,6 +407,7 @@ export default {
         extraLarge: 'Très grandes vignettes',
       },
       noPrinters: 'Aucune imprimante à afficher',
+      noPrintingPrinters: 'Aucune imprimante ne travaille',
       noSignal: 'Aucun signal',
       live: 'En direct',
       snap: 'Photo',
@@ -426,6 +427,8 @@ export default {
       },
       settings: {
         title: 'Paramètres du mur de caméras',
+        printingOnly: 'Imprimantes en cours uniquement',
+        printingOnlyHint: 'Masquer les imprimantes inactives et hors ligne. Afficher celles en préparation, découpage, impression ou pause.',
         maxLive: 'Flux en direct max.',
         maxLiveHint: 'Combien de vignettes diffusent en direct à la fois. Les autres se rafraîchissent en captures.',
         snapshotInterval: 'Intervalle de capture (secondes)',
