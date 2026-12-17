@@ -46,6 +46,7 @@ from backend.app.schemas.printer import (
     ExtruderSlotResponse,
     FilaSwitchResponse,
     HmsActionBody,
+    ManualNozzleExchange,
     NextPause,
     NozzleInfoResponse,
     NozzleRackSlot,
@@ -4095,6 +4096,34 @@ async def set_print_speed(
 
     speed_names = {1: "Silent", 2: "Standard", 3: "Sport", 4: "Ludicrous"}
     return {"success": True, "message": f"Print speed set to {speed_names.get(mode, 'Unknown')}"}
+
+
+@router.post("/{printer_id}/nozzle-exchange", status_code=202)
+async def manual_nozzle_exchange(
+    printer_id: int,
+    body: ManualNozzleExchange,
+    _=RequirePrinterPermissionIfAuthEnabled(Permission.PRINTERS_CONTROL),
+    db: AsyncSession = Depends(get_db, scope="function"),
+):
+    """Request a hotend movement; MQTT publication is not firmware acceptance."""
+    from backend.app.services.manual_nozzle_exchange import NozzleExchangeError
+
+    result = await db.execute(select(Printer).where(Printer.id == printer_id))
+    printer = result.scalar_one_or_none()
+    if not printer:
+        raise HTTPException(404, "Printer not found")
+    client = printer_manager.get_client(printer_id)
+    if not client:
+        raise HTTPException(409, "Printer not connected")
+    try:
+        sequence_id = client.manual_nozzle_exchange(body.action, body.position)
+    except NozzleExchangeError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return {
+        "status": "published",
+        "sequence_id": sequence_id,
+        "message": "Command published; printer acceptance and completion are not confirmed",
+    }
 
 
 @router.post("/{printer_id}/temperature/nozzle")

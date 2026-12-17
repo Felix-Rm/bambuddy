@@ -31,6 +31,13 @@ def _mask_url_login(url: str | None) -> str | None:
     return f"{url[:start]}{shown}@{host}{url[end:]}"
 
 
+class ManualNozzleExchange(BaseModel):
+    """One-based displayed rack position and movement direction."""
+
+    action: Literal["fetch", "dock"]
+    position: int = Field(ge=1, le=9, strict=True)
+
+
 class WLEDPresets(BaseModel):
     idle: int | None = Field(default=None, ge=1, le=250)
     prepare: int | None = Field(default=None, ge=1, le=250)

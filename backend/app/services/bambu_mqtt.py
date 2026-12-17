@@ -7769,6 +7769,23 @@ class BambuMQTTClient:
         except ValueError:
             pass
 
+    def manual_nozzle_exchange(self, action: str, position: int) -> str:
+        """Publish one operator-requested rack movement, not a completion acknowledgement."""
+        from backend.app.services.manual_nozzle_exchange import NozzleExchangeError, validate_nozzle_exchange
+
+        if not self._client or not self.state.connected:
+            raise NozzleExchangeError("Printer not connected")
+        source, target = validate_nozzle_exchange(self.state, self.model, action, position)
+        seq = self._next_sequence_id()
+        command = {"print": {"command": "nozzle_exchange", "sequence_id": seq, "from": source, "to": target}}
+        try:
+            result = self._client.publish(self.topic_publish, json.dumps(command), qos=1)
+        except Exception as exc:
+            raise NozzleExchangeError("Publication outcome unknown") from exc
+        if result.rc != mqtt.MQTT_ERR_SUCCESS:
+            raise NozzleExchangeError("Failed to publish nozzle exchange")
+        return seq
+
     def publish_raw(self, topic: str, payload: bytes | str, qos: int = 1) -> bool:
         """Publish a pre-formed payload directly to the printer's MQTT broker.
 
