@@ -15,6 +15,7 @@ import { useFrozenFrame } from '../hooks/useFrozenFrame';
 import { useCameraViewerId } from '../hooks/useCameraViewerId';
 import { isSideways, useSidewaysBox } from '../hooks/useSidewaysBox';
 import { CameraSourceSwitcher, usePersistedCameraSource, type CameraSource } from './CameraSourceSwitcher';
+import { CameraSnapshot } from './CameraSnapshot';
 
 export type CameraTileMode = 'live' | 'snapshot' | 'paused';
 export type CameraTileStatusMode = 'off' | 'compact' | 'full';
@@ -144,6 +145,7 @@ export function CameraTile({
   // second img keeps that URL so the tile does not go blank. Renewal does not
   // use this: the same camera must close before it opens again.
   const [shownSrc, setShownSrc] = useState('');
+  const shownPrinterRef = useRef(printerId);
   const { selectedSource, selectSource } = usePersistedCameraSource(printerId, hasExternalCamera);
   // The old stream is closed and the new one not yet due: the img renders with
   // no src (removing it closes the connection), so no re-render reopens it early.
@@ -161,11 +163,6 @@ export function CameraTile({
   // 'renewed': the current img is a renewal not yet showing a frame; 'retried':
   // it is the one retry of a renewal that failed.
   const renewalRef = useRef<'none' | 'renewed' | 'retried'>('none');
-  // A failed snapshot is retried once at the next refresh: the server answers
-  // 503 while a live view of this printer is still starting (it will not take
-  // the camera from that viewer). Not more: each failed camera img re-mints the
-  // page's stream token.
-  const snapshotRetriedRef = useRef(false);
   const renewalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstFrameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The last frame, shown over the tile while a renewal reopens the stream (#3837).
@@ -189,7 +186,6 @@ export function CameraTile({
       }).catch(() => {});
     }
     setErrored(false);
-    snapshotRetriedRef.current = false;
     setBust((b) => b + 1);
     // selectedSource: switching cameras refreshes the picture. Leaving live
     // still POSTs /camera/stop above — closing the img is not enough on this tree.
@@ -209,12 +205,6 @@ export function CameraTile({
       }
     };
   }, [printerId, viewerId]);
-
-  useEffect(() => {
-    if (mode !== 'snapshot') return;
-    const interval = setInterval(() => setBust((b) => b + 1), snapshotIntervalMs);
-    return () => clearInterval(interval);
-  }, [mode, snapshotIntervalMs]);
 
   // A stream the server ended (its re-check, the camera dropping) fires no img
   // event: the tile would keep its last frame. Renew it, closing the old
@@ -307,14 +297,10 @@ export function CameraTile({
   const liveUrl = withStreamToken(
     `/api/v1/printers/${printerId}/camera/stream?fps=${LIVE_FPS}&t=${bust}&viewer=${viewerId}${sourceQuery}`,
   );
-  const snapshotUrl = withStreamToken(
-    `/api/v1/printers/${printerId}/camera/snapshot?t=${bust}${sourceQuery}`,
-  );
-  const nextSrc = reopening || !connected || mode === 'paused' ? '' : mode === 'live' ? liveUrl : snapshotUrl;
-  // Same source (renewal, snapshot tick) must not keep the previous URL open.
+  const nextSrc = reopening || !connected || mode !== 'live' ? '' : liveUrl;
+  // Hold only a previous live stream of this printer, never one from snapshot mode.
   const holdingPrevious =
-    shownSrc !== '' && nextSrc !== '' && cameraSourceOf(shownSrc) !== cameraSourceOf(nextSrc);
-  // The img gets its src from here, at commit, never from a prop (#3431).
+    shownPrinterRef.current === printerId && shownSrc !== '' && nextSrc !== '' && cameraSourceOf(shownSrc) !== cameraSourceOf(nextSrc);
   const attachImg = useStreamImgRef(imgRef, nextSrc || undefined);
   const attachHeldImg = useStreamImgRef(heldImgRef, holdingPrevious ? shownSrc : undefined);
 
@@ -370,10 +356,17 @@ export function CameraTile({
     interactive ? 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-bambu-green' : 'cursor-default'
   }`;
 
+  useEffect(() => {
+    if (mode !== 'live' || !connected) setShownSrc('');
+  }, [mode, connected, printerId]);
+
   const selectTileSource = (next: CameraSource) => {
     const current = imgRef.current?.getAttribute('src');
     if (!selectSource(next)) return;
-    if (current) setShownSrc(current);
+    if (current) {
+      shownPrinterRef.current = printerId;
+      setShownSrc(current);
+    }
   };
 
   const content = (
@@ -386,6 +379,8 @@ export function CameraTile({
             <WifiOff className="h-8 w-8 text-bambu-gray/70" aria-hidden="true" />
           )}
         </div>
+      ) : mode === 'snapshot' ? (
+        <CameraSnapshot key={`${printerId}-${sourceQuery}`} printerId={printerId} printerName={printerName} intervalMs={snapshotIntervalMs} sourceQuery={sourceQuery} style={imgStyle} />
       ) : errored ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/80 text-bambu-gray">
           <VideoOff className="h-7 w-7" aria-hidden="true" />
@@ -415,16 +410,12 @@ export function CameraTile({
               clearFirstFrameTimer();
               releaseFrozen();
               renewalRef.current = 'none';
-              snapshotRetriedRef.current = false;
-              setShownSrc(mode === 'live' ? liveUrl : snapshotUrl);
+              shownPrinterRef.current = printerId;
+              setShownSrc(liveUrl);
             }}
             onError={(e) => {
               // An img with an empty or missing src is closed, not failed.
               if (!e.currentTarget.getAttribute('src')) return;
-              if (mode === 'snapshot' && !snapshotRetriedRef.current) {
-                snapshotRetriedRef.current = true;
-                return;
-              }
               streamFailed();
             }}
           />

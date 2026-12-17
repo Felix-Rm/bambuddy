@@ -53,15 +53,20 @@ describe('CameraTile', () => {
       />,
     );
     await flushMicrotasks();
-    const initial = (screen.getByAltText('P1S-Garage') as HTMLImageElement).src;
+    const first = screen.getByAltText('P1S-Garage') as HTMLImageElement;
+    const initial = first.src;
     expect(initial).toContain('/api/v1/printers/7/camera/snapshot');
+    await act(async () => { first.dispatchEvent(new Event('load')); });
 
     await act(async () => {
       vi.advanceTimersByTime(1500);
     });
-    const refreshed = (screen.getByAltText('P1S-Garage') as HTMLImageElement).src;
-    expect(refreshed).toContain('/api/v1/printers/7/camera/snapshot');
-    expect(refreshed).not.toBe(initial);
+    const pending = document.querySelector('img[aria-hidden="true"]') as HTMLImageElement;
+    expect(pending.src).toContain('/api/v1/printers/7/camera/snapshot');
+    expect(pending.src).not.toBe(initial);
+    expect(screen.getByAltText('P1S-Garage')).toBe(first);
+    await act(async () => { pending.dispatchEvent(new Event('load')); });
+    expect(screen.getByAltText('P1S-Garage')).toBe(pending);
   });
 
   it('shows an offline placeholder when not connected', async () => {
@@ -514,7 +519,9 @@ describe('CameraTile', () => {
         screen.getByAltText('P1S-Garage').dispatchEvent(new Event('load'));
       });
       await tick();
-      await fail();
+      await act(async () => {
+        document.querySelector('img[aria-hidden="true"]')!.dispatchEvent(new Event('error'));
+      });
 
       expect(screen.queryByText('No signal')).toBeNull();
     });
@@ -720,7 +727,7 @@ describe('CameraTile keeps the last frame through a renewal', () => {
       <CameraTile printerId={42} printerName="X1C-Lab" mode="snapshot" snapshotIntervalMs={5000} connected />,
     );
     await flushMicrotasks();
-    expect(frozen()?.hidden).toBe(true);
+    expect(frozen()).toBeNull();
   });
 });
 
