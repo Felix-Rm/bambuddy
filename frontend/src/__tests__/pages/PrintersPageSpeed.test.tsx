@@ -1,11 +1,8 @@
 /**
  * Tests for the print speed control feature on the PrintersPage.
  *
- * The printer-card refactor in #1661 replaced the visible "100%" / "50%"
- * speed badge with an icon-only Gauge button. These tests now target the
- * button via data-testid="speed-control" instead of the percentage text.
- * The dropdown still shows the same translated labels (Silent (50%),
- * Standard (100%), Sport (124%), Ludicrous (166%)).
+ * The closed Gauge button shows the current speed percentage, and the
+ * dropdown shows the translated labels for the four speed modes.
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -83,6 +80,44 @@ describe('PrintersPage - Print Speed Control', () => {
   });
 
   describe('speed control button', () => {
+    it.each([
+      { level: 1, percentage: '50%', label: 'Silent (50%)' },
+      { level: 2, percentage: '100%', label: 'Standard (100%)' },
+      { level: 3, percentage: '124%', label: 'Sport (124%)' },
+      { level: 4, percentage: '166%', label: 'Ludicrous (166%)' },
+    ])('displays $percentage for speed level $level while the menu is closed', async ({ level, percentage, label }) => {
+      server.use(
+        http.get('/api/v1/printers/:id/status', () => {
+          return HttpResponse.json({ ...mockPrintingStatus, speed_level: level });
+        })
+      );
+
+      render(<PrintersPage />);
+
+      const button = await screen.findByTestId('speed-control');
+      expect(button).toHaveTextContent(percentage);
+      expect(button).toHaveAccessibleName(`Print Speed: ${label}`);
+      expect(button).toHaveAttribute('title', `Print Speed: ${label}`);
+      expect(button).toHaveClass('!w-auto', 'whitespace-nowrap');
+      expect(button.parentElement?.parentElement).toHaveClass('flex-wrap');
+      expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument();
+    });
+
+    it.each([undefined, null, 0, 5, -1])('displays a safe fallback for unknown speed level %s', async (level) => {
+      server.use(
+        http.get('/api/v1/printers/:id/status', () => {
+          return HttpResponse.json({ ...mockPrintingStatus, speed_level: level });
+        })
+      );
+
+      render(<PrintersPage />);
+
+      const button = await screen.findByTestId('speed-control');
+      expect(button).toHaveTextContent('—');
+      expect(button).toHaveAccessibleName('Print Speed: —');
+      expect(button).toHaveAttribute('title', 'Print Speed: —');
+    });
+
     it('renders and is enabled when printer is printing', async () => {
       server.use(
         http.get('/api/v1/printers/:id/status', () => {
@@ -202,6 +237,30 @@ describe('PrintersPage - Print Speed Control', () => {
       await waitFor(() => {
         expect(capturedMode).toBe(3);
       });
+    });
+
+    it('updates the closed button optimistically and restores it when the command fails', async () => {
+      const user = userEvent.setup();
+      let resolveRequest!: (response: HttpResponse) => void;
+      const pendingRequest = new Promise<HttpResponse>((resolve) => { resolveRequest = resolve; });
+
+      server.use(
+        http.get('/api/v1/printers/:id/status', () => HttpResponse.json(mockPrintingStatus)),
+        http.post('/api/v1/printers/:id/print-speed', () => pendingRequest)
+      );
+
+      render(<PrintersPage />);
+
+      const button = await screen.findByTestId('speed-control');
+      expect(button).toHaveTextContent('100%');
+      await user.click(button);
+      await user.click(screen.getByRole('button', { name: 'Sport (124%)' }));
+      await waitFor(() => expect(button).toHaveTextContent('124%'));
+      expect(button).toHaveAccessibleName('Print Speed: Sport (124%)');
+      expect(screen.queryByRole('button', { name: 'Sport (124%)' })).not.toBeInTheDocument();
+
+      resolveRequest(HttpResponse.json({ detail: 'Failed' }, { status: 500 }));
+      await waitFor(() => expect(button).toHaveTextContent('100%'));
     });
 
     it('closes the dropdown after selecting a speed option', async () => {

@@ -6042,31 +6042,37 @@ function PrinterCard({
                       </div>
 
                       {/* Print Speed */}
-                      {(() => (
+                      {(() => {
+                        const speedOptions = [
+                          { mode: 1, percentage: 50, label: t('printers.speed.silent') },
+                          { mode: 2, percentage: 100, label: t('printers.speed.standard') },
+                          { mode: 3, percentage: 124, label: t('printers.speed.sport') },
+                          { mode: 4, percentage: 166, label: t('printers.speed.ludicrous') },
+                        ] as const;
+                        const currentSpeed = speedOptions.find(({ mode }) => mode === status.speed_level);
+                        const speedTitle = `${t('printers.speed.title')}: ${currentSpeed?.label ?? '—'}`;
+                        return (
                         <div className="relative">
                           <button
                             data-testid="speed-control"
                             onClick={() => setShowSpeedMenu(showSpeedMenu === printer.id ? null : printer.id)}
                             disabled={!isPrinting || !hasPermission('printers:control')}
-                            className={`${iconControlClass} ${
+                            className={`${iconControlClass} !w-auto gap-1 px-2 whitespace-nowrap ${
                               isPrinting
                                 ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20'
                                 : 'bg-bambu-dark text-bambu-gray/50 cursor-not-allowed'
                             }`}
-                            title={isPrinting ? t('printers.speed.title') : undefined}
+                            title={speedTitle}
+                            aria-label={speedTitle}
                           >
-                            <Gauge className="w-[var(--pc-i4,1rem)] h-[var(--pc-i4,1rem)]" />
+                            <Gauge className="w-[var(--pc-i4,1rem)] h-[var(--pc-i4,1rem)] shrink-0" />
+                            <span className="text-[length:var(--pc-t10,10px)] tabular-nums">{currentSpeed ? `${currentSpeed.percentage}%` : '—'}</span>
                           </button>
                           {showSpeedMenu === printer.id && (
                             <>
                               <div className="fixed inset-0 z-40" onClick={() => setShowSpeedMenu(null)} />
                               <div className="absolute bottom-full left-0 mb-1 z-50 bg-bambu-dark-secondary border border-bambu-dark-tertiary rounded-lg shadow-lg py-1 min-w-[130px]">
-                                {([
-                                  { mode: 1, label: t('printers.speed.silent') },
-                                  { mode: 2, label: t('printers.speed.standard') },
-                                  { mode: 3, label: t('printers.speed.sport') },
-                                  { mode: 4, label: t('printers.speed.ludicrous') },
-                                ] as const).map(({ mode, label }) => (
+                                {speedOptions.map(({ mode, label }) => (
                                   <button
                                     key={mode}
                                     onClick={() => {
@@ -6086,7 +6092,8 @@ function PrinterCard({
                             </>
                           )}
                         </div>
-                      ))()}
+                        );
+                      })()}
 
                     </div>
 
