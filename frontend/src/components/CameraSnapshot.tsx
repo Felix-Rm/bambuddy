@@ -104,7 +104,7 @@ export function CameraSnapshot({ printerId, printerName, intervalMs, sourceQuery
   };
   const images = [frames.current, frames.previous, frames.pending].filter((frame): frame is Frame => frame !== null);
   return (
-    <div className="absolute inset-0 overflow-hidden">
+    <div className="absolute inset-0 isolate overflow-hidden">
       {noSignal ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/80 text-bambu-gray">
           <VideoOff className="h-7 w-7" aria-hidden="true" />

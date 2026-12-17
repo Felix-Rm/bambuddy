@@ -27,6 +27,7 @@ describe('camera wall snapshots', () => {
     const view = render(<StrictMode>{tile()}</StrictMode>);
     await act(async () => {});
     const first = screen.getByAltText('Camera') as HTMLImageElement;
+    expect(first.parentElement).toHaveClass('isolate');
     await event(first, 'load');
     const firstSrc = first.src;
     await tick();
