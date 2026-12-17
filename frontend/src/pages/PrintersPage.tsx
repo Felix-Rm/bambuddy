@@ -242,6 +242,8 @@ import { Collapsible } from '../components/Collapsible';
 import { ConnectionDiagnosticModal, DiagnosticChecklist } from '../components/ConnectionDiagnostic';
 import { getColorName, parseFilamentColor, isLightColor } from '../utils/colors';
 import { NumberInput } from '../components/NumberInput';
+import { nozzleExchangeChoice, type NozzleExchangeChoice } from '../utils/manualNozzleExchange';
+import { predictNozzleRack } from '../utils/nozzleRackOptimism';
 import { getCurrencySymbol } from '../utils/currency';
 import { useUiSettings } from '../hooks/useUiSettings';
 import { isSlicedLibraryFile, mayBeSlicedFileName } from '../utils/libraryFiles';
@@ -433,15 +435,20 @@ function nozzleFlowName(type: string, t: (key: string) => string): string {
 
 // Per-slot hover card for nozzle rack
 // activeStatus: when true, show "Active" instead of "Mounted"/"Docked" (for hotend nozzles)
-function NozzleSlotHoverCard({ slot, index, activeStatus, filamentName, children }: {
+function NozzleSlotHoverCard({ slot, index, activeStatus, filamentName, children, clickable, choice, printing, onExchange }: {
   slot: import('../api/client').NozzleRackSlot;
   index: number;
   activeStatus?: boolean;
   filamentName?: string;
   children: React.ReactNode;
+  clickable?: boolean;
+  choice?: NozzleExchangeChoice;
+  printing?: boolean;
+  onExchange?: (choice: NozzleExchangeChoice) => void;
 }) {
   const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
+  const [pinned, setPinned] = useState(false);
   const [position, setPosition] = useState<'top' | 'bottom'>('top');
   const triggerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -476,7 +483,7 @@ function NozzleSlotHoverCard({ slot, index, activeStatus, filamentName, children
 
   const handleMouseLeave = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => setIsVisible(false), 100);
+    if (!pinned) timeoutRef.current = setTimeout(() => setIsVisible(false), 100);
   };
 
   useEffect(() => {
@@ -484,6 +491,28 @@ function NozzleSlotHoverCard({ slot, index, activeStatus, filamentName, children
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!pinned) return;
+    const dismiss = (event: MouseEvent) => {
+      if (!triggerRef.current?.contains(event.target as Node)) {
+        setPinned(false);
+        setIsVisible(false);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPinned(false);
+        setIsVisible(false);
+      }
+    };
+    document.addEventListener('click', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('click', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [pinned]);
 
   const filamentCss = parseFilamentColor(slot.filament_color);
   const typeFull = nozzleTypeName(slot.nozzle_type, t);
@@ -496,7 +525,19 @@ function NozzleSlotHoverCard({ slot, index, activeStatus, filamentName, children
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {children}
+      {clickable ? (
+        <button
+          type="button"
+          aria-label={t('printers.nozzleExchange.slot', { slot: index + 1 })}
+          aria-expanded={isVisible}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+            setPinned(!pinned);
+            setIsVisible(!pinned);
+          }}
+        >{children}</button>
+      ) : children}
 
       {isVisible && (
         <div
@@ -508,7 +549,7 @@ function NozzleSlotHoverCard({ slot, index, activeStatus, filamentName, children
           `}
           style={{ maxWidth: 'calc(100vw - 24px)' }}
         >
-          <div className="w-44 bg-bambu-dark-secondary border border-bambu-dark-tertiary rounded-lg shadow-xl overflow-hidden backdrop-blur-sm">
+          <div className="w-48 bg-bambu-dark-secondary border border-bambu-dark-tertiary rounded-lg shadow-xl overflow-hidden backdrop-blur-sm">
             {isEmpty ? (
               <div className="px-3 py-2 text-xs text-bambu-gray text-center whitespace-nowrap">
                 {t('printers.nozzleSlotEmpty', { slot: index + 1 })}
@@ -593,6 +634,24 @@ function NozzleSlotHoverCard({ slot, index, activeStatus, filamentName, children
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+            {choice && (
+              <div className="border-t border-bambu-dark-tertiary p-2">
+                <button
+                  type="button"
+                  className="w-full rounded bg-bambu-green px-2 py-1.5 text-xs font-semibold text-black enabled:hover:bg-bambu-green-dark disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={!choice.enabled}
+                  title={!choice.enabled ? t(printing ? 'printers.bedJog.disabledWhilePrinting' : choice.reason === 'home' ? 'printers.nozzleExchange.homeDockOnly' : 'printers.nozzleExchange.disabled') : undefined}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (choice.enabled) {
+                      setPinned(false);
+                      setIsVisible(false);
+                      onExchange?.(choice);
+                    }
+                  }}
+                >{t(`printers.nozzleExchange.${choice.label}`)}</button>
               </div>
             )}
           </div>
@@ -789,7 +848,7 @@ function DualNozzleHoverCard({ leftSlot, rightSlot, activeNozzle, filamentInfo, 
 // A rack printer has one hotend per rack AMS slot (the H3C nine, rack ids
 // 16-24; the P3C seven, 16-22). The one on the toolhead reports id 0 with
 // `addr_id` = its rack position, so it is drawn there, ringed.
-function NozzleRackCard({ slots, filamentInfo, rackPrinter = false, rackSize = RACK_SLOT_COUNT }: { slots: import('../api/client').NozzleRackSlot[]; filamentInfo?: Record<string, { name: string; k: number | null }>; rackPrinter?: boolean; rackSize?: number }) {
+function NozzleRackCard({ slots, filamentInfo, rackPrinter = false, rackSize = RACK_SLOT_COUNT, printerModel, status, canControl, pending, onExchange }: { slots: import('../api/client').NozzleRackSlot[]; filamentInfo?: Record<string, { name: string; k: number | null }>; rackPrinter?: boolean; rackSize?: number; printerModel: string | null; status: PrinterStatus; canControl: boolean; pending: boolean; onExchange: (choice: NozzleExchangeChoice) => void }) {
   const { t } = useTranslation();
   // Rack nozzles only (IDs >= 2) — excludes L/R hotend nozzles (IDs 0, 1).
   // H2C rack slot IDs are fixed at 16..21. When a nozzle is picked up into the
@@ -826,7 +885,16 @@ function NozzleRackCard({ slots, filamentInfo, rackPrinter = false, rackSize = R
           const lightBg = filamentBg ? isLightColor(slot.filament_color) : false;
 
           return (
-            <NozzleSlotHoverCard key={slot.id >= 0 ? slot.id : `empty-${i}`} slot={slot} index={i} filamentName={slot.filament_id ? filamentInfo?.[slot.filament_id]?.name : undefined}>
+            <NozzleSlotHoverCard
+              key={slot.id >= 0 ? slot.id : `empty-${i}`}
+              slot={slot}
+              index={i}
+              filamentName={slot.filament_id ? filamentInfo?.[slot.filament_id]?.name : undefined}
+              clickable
+              choice={nozzleExchangeChoice(printerModel, status, i + 1, canControl, pending)}
+              printing={status.state === 'RUNNING' || status.state === 'PAUSE'}
+              onExchange={onExchange}
+            >
               <div className="flex flex-col items-center gap-0.5">
                 <div
                   data-rack-mounted={isMounted ? 'true' : undefined}
@@ -2361,6 +2429,7 @@ function PrinterCard({
   const { hasPermission, hasAnyPermission, canModify, authEnabled, isAdmin } = useAuth();
   const [showMenu, setShowMenu] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [nozzleExchangeConfirm, setNozzleExchangeConfirm] = useState<NozzleExchangeChoice | null>(null);
   const [deleteArchives, setDeleteArchives] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showFileManager, setShowFileManager] = useState(false);
@@ -2931,6 +3000,21 @@ function PrinterCard({
     select: (archives) => archives.find((a) => a.printer_id === printer.id),
   });
   const isPrintingOrPaused = status?.state === 'RUNNING' || status?.state === 'PAUSE';
+  const nozzleExchangeMutation = useMutation({
+    mutationFn: (choice: NozzleExchangeChoice) => api.nozzleExchange(printer.id, choice.slot, choice.action),
+    onSuccess: (result, choice) => {
+      if (result.status === 'published') {
+        const model = (printer.model ?? '').trim().toUpperCase().replace(/[\s-]/g, '');
+        const isH3C = ['H3C', 'N10', 'BAMBULABH3C'].includes(model);
+        queryClient.setQueryData<PrinterStatus>(['printerStatus', printer.id], (current) =>
+          current?.nozzle_rack ? { ...current, nozzle_rack: predictNozzleRack(current.nozzle_rack, choice, isH3C) } : current,
+        );
+      }
+      setNozzleExchangeConfirm(null);
+      showToast(result.message || t('printers.nozzleExchange.sent'), 'success');
+    },
+    onError: (error: Error) => showToast(error.message || t('printers.toast.failedToSendCommand'), 'error'),
+  });
   const needsPlateClear = requirePlateClear && status?.awaiting_plate_clear === true;
   const queuePreheat = status?.queue_preheat ?? null;
   const soakSecondsLeft = useSoakSecondsLeft(queuePreheat);
@@ -5692,12 +5776,17 @@ function PrinterCard({
                       </DualNozzleHoverCard>
                     )}
                     {/* H2C nozzle rack (tool-changer dock) — only show when rack nozzles exist (IDs >= 2) */}
-                    {status.nozzle_rack && status.nozzle_rack.some(s => s.id >= 2) && (
+                    {status.nozzle_rack && (status.nozzle_rack.some(s => s.id >= 2) || (['H2C', 'O1C', 'O1C2', 'BAMBULABH2C'].includes((printer.model ?? '').trim().toUpperCase().replace(/[\s-]/g, '')) && status.nozzle_rack.some(s => s.id === 0))) && (
                       <NozzleRackCard
                         slots={status.nozzle_rack}
                         filamentInfo={filamentInfo}
                         rackPrinter={trayLayout.rack}
                         rackSize={rackSlotCount(trayLayout.units.find((unit) => isRackAms(unit.type))?.type) || RACK_SLOT_COUNT}
+                        printerModel={printer.model}
+                        status={status}
+                        canControl={hasPermission('printers:control')}
+                        pending={nozzleExchangeMutation.isPending}
+                        onExchange={setNozzleExchangeConfirm}
                       />
                     )}
                   </div>
@@ -8222,6 +8311,27 @@ function PrinterCard({
           }}
           onCancel={() => setShowRefillConfirm(false)}
         />
+        </div>
+      )}
+
+      {nozzleExchangeConfirm && (
+        <div onClick={(event) => event.stopPropagation()}>
+          <ConfirmModal
+            title={t('printers.nozzleExchange.confirmTitle')}
+            message={t('printers.nozzleExchange.confirmMessage', {
+              action: t(`printers.nozzleExchange.${nozzleExchangeConfirm.label}`).toLowerCase(),
+              slot: nozzleExchangeConfirm.slot,
+              name: printer.name,
+            })}
+            confirmText={t(`printers.nozzleExchange.${nozzleExchangeConfirm.label}`)}
+            variant="warning"
+            isLoading={nozzleExchangeMutation.isPending}
+            confirmDisabled={!nozzleExchangeChoice(printer.model, status, nozzleExchangeConfirm.slot, hasPermission('printers:control'))?.enabled || nozzleExchangeChoice(printer.model, status, nozzleExchangeConfirm.slot, hasPermission('printers:control'))?.action !== nozzleExchangeConfirm.action}
+            onConfirm={() => {
+              if (!nozzleExchangeMutation.isPending) nozzleExchangeMutation.mutate(nozzleExchangeConfirm);
+            }}
+            onCancel={() => setNozzleExchangeConfirm(null)}
+          />
         </div>
       )}
 

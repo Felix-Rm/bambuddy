@@ -6118,6 +6118,13 @@ export const api = {
     ),
 
   // Print Control
+  // Manual nozzle changer operation. Server validates telemetry and printer safety.
+  nozzleExchange: (printerId: number, position: number, action: 'fetch' | 'dock') =>
+    request<{ status: 'published'; sequence_id: string; message: string }>(`/printers/${printerId}/nozzle-exchange`, {
+      method: 'POST',
+      body: JSON.stringify({ position, action }),
+    }),
+
   stopPrint: (printerId: number) =>
     request<{ success: boolean; message: string }>(`/printers/${printerId}/print/stop`, {
       method: 'POST',
